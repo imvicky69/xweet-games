@@ -50,6 +50,19 @@ class GameHubScreen extends StatelessWidget {
       statusText: 'EXPEDITION READY',
       isPlayable: true,
     ),
+    GameModel(
+      id: 'bingo',
+      title: 'BINGO',
+      tagline: '5×5 Tactical Number Duel',
+      description:
+          'Arrange 1–25 on a secret 5×5 grid, take turns calling numbers, and race to unlock all five B-I-N-G-O lines first.',
+      category: GameCategory.puzzle,
+      icon: Icons.grid_on_rounded,
+      accentColor: GameColors.signalLime,
+      badgeText: '2P PASS & PLAY',
+      statusText: 'EXPEDITION READY',
+      isPlayable: true,
+    ),
   ];
 
   void _openSettings(BuildContext context) {

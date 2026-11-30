@@ -6,6 +6,7 @@ import 'package:xweet_games/features/wordle/screens/wordle_detail_screen.dart';
 import 'package:xweet_games/features/word_ladder/screens/ladder_lobby_screen.dart';
 import 'package:xweet_games/features/tilt/screens/tilt_lobby_screen.dart';
 import 'package:xweet_games/features/tilt/models/tilt_block_style.dart';
+import 'package:xweet_games/features/bingo/screens/bingo_lobby_screen.dart';
 import 'package:xweet_games/models/game_model.dart';
 
 class GameCard extends StatelessWidget {
@@ -26,6 +27,10 @@ class GameCard extends StatelessWidget {
       Navigator.of(context).push(
         MaterialPageRoute(builder: (_) => const TiltLobbyScreen()),
       );
+    } else if (game.id == 'bingo') {
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const BingoLobbyScreen()),
+      );
     } else {
       Navigator.of(context).push(
         MaterialPageRoute(builder: (_) => const WordleDetailScreen()),
@@ -37,14 +42,17 @@ class GameCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isLadder = game.id == 'ladder';
     final isTilt = game.id == 'tilt';
+    final isBingo = game.id == 'bingo';
 
     final categoryBadge = isTilt
         ? 'PHYSICS'
-        : (isLadder ? 'SHIFT' : 'DAILY');
+        : (isLadder ? 'SHIFT' : (isBingo ? 'BOT & 2P' : 'DAILY'));
 
     final playButtonText = isTilt
         ? 'PLAY TILT.'
-        : (isLadder ? 'PLAY WORD LADDER' : 'PLAY WORDLE');
+        : (isLadder
+            ? 'PLAY WORD LADDER'
+            : (isBingo ? 'PLAY BINGO' : 'PLAY WORDLE'));
 
     return Container(
       height: 220,
@@ -82,7 +90,9 @@ class GameCard extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: isTilt
                             ? GameColors.signalLime.withValues(alpha: 0.35)
-                            : (isLadder ? GameColors.mist : GameColors.signalLime.withValues(alpha: 0.35)),
+                            : (isLadder
+                                ? GameColors.mist
+                                : GameColors.signalLime.withValues(alpha: 0.35)),
                         borderRadius: BorderRadius.circular(6),
                         border: Border.all(color: GameColors.carbon, width: 0.8),
                       ),
@@ -99,11 +109,17 @@ class GameCard extends StatelessWidget {
                     Icon(
                       isTilt
                           ? Icons.apartment_rounded
-                          : (isLadder ? Icons.swap_vert_rounded : Icons.local_fire_department_rounded),
+                          : (isLadder
+                              ? Icons.swap_vert_rounded
+                              : (isBingo
+                                  ? Icons.grid_on_rounded
+                                  : Icons.local_fire_department_rounded)),
                       size: 15,
                       color: isTilt
                           ? TiltBlockStyle.mutedForest
-                          : (isLadder ? const Color(0xFF6B4EE6) : Colors.deepOrange),
+                          : (isLadder
+                              ? const Color(0xFF6B4EE6)
+                              : (isBingo ? GameColors.carbon : Colors.deepOrange)),
                     ),
                   ],
                 ),
@@ -116,7 +132,11 @@ class GameCard extends StatelessWidget {
                   child: Center(
                     child: isTilt
                         ? _buildTiltMiniGraphic()
-                        : (isLadder ? _buildLadderMiniGraphic() : _buildWordleMiniGraphic()),
+                        : (isLadder
+                            ? _buildLadderMiniGraphic()
+                            : (isBingo
+                                ? _buildBingoMiniGraphic()
+                                : _buildWordleMiniGraphic())),
                   ),
                 ),
 
@@ -178,6 +198,23 @@ class GameCard extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  // BINGO Mini 5-Letter Graphic
+  Widget _buildBingoMiniGraphic() {
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _buildMiniTile('B', GameColors.signalLime, GameColors.carbon),
+          _buildMiniTile('I', GameColors.signalLime, GameColors.carbon),
+          _buildMiniTile('N', GameColors.carbon, Colors.white),
+          _buildMiniTile('G', GameColors.mist, GameColors.carbon),
+          _buildMiniTile('O', GameColors.surfaceWhite, GameColors.carbon),
+        ],
       ),
     );
   }
