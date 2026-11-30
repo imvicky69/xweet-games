@@ -68,7 +68,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(GameHubScreen), findsOneWidget);
-    expect(find.text('4 GAMES'), findsOneWidget);
+    expect(find.text('5 GAMES'), findsOneWidget);
 
     final playBingoBtn = find.text('PLAY BINGO');
     await tester.scrollUntilVisible(playBingoBtn, 250);

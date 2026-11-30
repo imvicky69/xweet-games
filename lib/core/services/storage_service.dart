@@ -271,6 +271,104 @@ class StorageService {
     }
   }
 
+  // Arrow Escape Offline Level Progress
+  int get arrowEscapeCurrentLevel {
+    final val = _prefs.getInt(AppConstants.keyArrowEscapeCurrentLevel) ?? 1;
+    return val < 1 ? 1 : val;
+  }
+
+  int get arrowEscapeHighestLevel {
+    final val = _prefs.getInt(AppConstants.keyArrowEscapeHighestLevel) ?? 1;
+    return val < 1 ? 1 : val;
+  }
+
+  int get arrowEscapeLevelsCompleted =>
+      _prefs.getInt(AppConstants.keyArrowEscapeLevelsCompleted) ?? 0;
+
+  Set<int> getArrowEscapeClearedIds() {
+    final raw = _prefs.getString(AppConstants.keyArrowEscapeClearedIds);
+    if (raw == null || raw.isEmpty) return {};
+    try {
+      final decoded = jsonDecode(raw) as List<dynamic>;
+      return decoded.map((e) => (e as num).toInt()).toSet();
+    } catch (_) {
+      return {};
+    }
+  }
+
+  int get arrowEscapeActiveMoves =>
+      _prefs.getInt(AppConstants.keyArrowEscapeActiveMoves) ?? 0;
+
+  int get arrowEscapeActiveLives =>
+      _prefs.getInt(AppConstants.keyArrowEscapeActiveLives) ?? 4;
+
+  Future<void> saveArrowEscapeProgress({
+    required int currentLevel,
+    required Set<int> clearedArrowIds,
+    required int moves,
+    required int lives,
+  }) async {
+    final writes = <Future<bool>>[
+      _prefs.setInt(AppConstants.keyArrowEscapeCurrentLevel, currentLevel),
+      _prefs.setString(
+        AppConstants.keyArrowEscapeClearedIds,
+        jsonEncode(clearedArrowIds.toList()..sort()),
+      ),
+      _prefs.setInt(AppConstants.keyArrowEscapeActiveMoves, moves),
+      _prefs.setInt(AppConstants.keyArrowEscapeActiveLives, lives),
+    ];
+    if (currentLevel > arrowEscapeHighestLevel) {
+      writes.add(
+        _prefs.setInt(AppConstants.keyArrowEscapeHighestLevel, currentLevel),
+      );
+    }
+    await Future.wait(writes);
+  }
+
+  Future<void> recordArrowEscapeLevelCompleted({
+    required int completedLevel,
+  }) async {
+    final nextLevel = completedLevel + 1;
+    final writes = <Future<bool>>[
+      _prefs.setInt(
+        AppConstants.keyArrowEscapeLevelsCompleted,
+        arrowEscapeLevelsCompleted + 1,
+      ),
+      _prefs.setInt(AppConstants.keyArrowEscapeCurrentLevel, nextLevel),
+      _prefs.remove(AppConstants.keyArrowEscapeClearedIds),
+      _prefs.remove(AppConstants.keyArrowEscapeActiveMoves),
+      _prefs.remove(AppConstants.keyArrowEscapeActiveLives),
+    ];
+    if (nextLevel > arrowEscapeHighestLevel) {
+      writes.add(
+        _prefs.setInt(AppConstants.keyArrowEscapeHighestLevel, nextLevel),
+      );
+    }
+    await Future.wait(writes);
+  }
+
+  // App Remote Config Cache (Once-a-day update check)
+  String? get appConfigLastCheckDate =>
+      _prefs.getString(AppConstants.keyAppConfigLastCheckDate);
+
+  Future<void> setAppConfigLastCheckDate(String dateStr) async {
+    await _prefs.setString(AppConstants.keyAppConfigLastCheckDate, dateStr);
+  }
+
+  String? get appConfigLastPromptDate =>
+      _prefs.getString(AppConstants.keyAppConfigLastPromptDate);
+
+  Future<void> setAppConfigLastPromptDate(String dateStr) async {
+    await _prefs.setString(AppConstants.keyAppConfigLastPromptDate, dateStr);
+  }
+
+  String? get appConfigCachedJson =>
+      _prefs.getString(AppConstants.keyAppConfigCachedJson);
+
+  Future<void> setAppConfigCachedJson(String rawJson) async {
+    await _prefs.setString(AppConstants.keyAppConfigCachedJson, rawJson);
+  }
+
   Future<void> resetAllScores() async {
     await _prefs.remove('wordle_series_played');
     await _prefs.remove('wordle_series_won');
@@ -298,6 +396,12 @@ class StorageService {
     for (final key in botKeys) {
       await _prefs.remove(key);
     }
+    await _prefs.remove(AppConstants.keyArrowEscapeCurrentLevel);
+    await _prefs.remove(AppConstants.keyArrowEscapeHighestLevel);
+    await _prefs.remove(AppConstants.keyArrowEscapeLevelsCompleted);
+    await _prefs.remove(AppConstants.keyArrowEscapeClearedIds);
+    await _prefs.remove(AppConstants.keyArrowEscapeActiveMoves);
+    await _prefs.remove(AppConstants.keyArrowEscapeActiveLives);
     final keys = _prefs.getKeys().where((k) => k.startsWith(AppConstants.keyHighScorePrefix));
     for (final key in keys) {
       await _prefs.remove(key);
