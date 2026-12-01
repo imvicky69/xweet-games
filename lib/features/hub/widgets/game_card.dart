@@ -6,6 +6,8 @@ import 'package:xweet_games/features/wordle/screens/wordle_detail_screen.dart';
 import 'package:xweet_games/features/word_ladder/screens/ladder_lobby_screen.dart';
 import 'package:xweet_games/features/tilt/screens/tilt_lobby_screen.dart';
 import 'package:xweet_games/features/tilt/models/tilt_block_style.dart';
+import 'package:xweet_games/features/bingo/screens/bingo_lobby_screen.dart';
+import 'package:xweet_games/features/arrow_escape/screens/arrow_escape_screen.dart';
 import 'package:xweet_games/models/game_model.dart';
 
 class GameCard extends StatelessWidget {
@@ -26,6 +28,14 @@ class GameCard extends StatelessWidget {
       Navigator.of(context).push(
         MaterialPageRoute(builder: (_) => const TiltLobbyScreen()),
       );
+    } else if (game.id == 'bingo') {
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const BingoLobbyScreen()),
+      );
+    } else if (game.id == 'arrow_escape') {
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const ArrowEscapeScreen()),
+      );
     } else {
       Navigator.of(context).push(
         MaterialPageRoute(builder: (_) => const WordleDetailScreen()),
@@ -37,14 +47,22 @@ class GameCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isLadder = game.id == 'ladder';
     final isTilt = game.id == 'tilt';
+    final isBingo = game.id == 'bingo';
+    final isArrowEscape = game.id == 'arrow_escape';
 
     final categoryBadge = isTilt
         ? 'PHYSICS'
-        : (isLadder ? 'SHIFT' : 'DAILY');
+        : (isLadder
+            ? 'SHIFT'
+            : (isBingo ? 'BOT & 2P' : (isArrowEscape ? 'LOGIC' : 'DAILY')));
 
     final playButtonText = isTilt
         ? 'PLAY TILT.'
-        : (isLadder ? 'PLAY WORD LADDER' : 'PLAY WORDLE');
+        : (isLadder
+            ? 'PLAY WORD LADDER'
+            : (isBingo
+                ? 'PLAY BINGO'
+                : (isArrowEscape ? 'PLAY ARROW ESCAPE' : 'PLAY WORDLE')));
 
     return Container(
       height: 220,
@@ -82,7 +100,9 @@ class GameCard extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: isTilt
                             ? GameColors.signalLime.withValues(alpha: 0.35)
-                            : (isLadder ? GameColors.mist : GameColors.signalLime.withValues(alpha: 0.35)),
+                            : (isLadder
+                                ? GameColors.mist
+                                : GameColors.signalLime.withValues(alpha: 0.35)),
                         borderRadius: BorderRadius.circular(6),
                         border: Border.all(color: GameColors.carbon, width: 0.8),
                       ),
@@ -99,11 +119,21 @@ class GameCard extends StatelessWidget {
                     Icon(
                       isTilt
                           ? Icons.apartment_rounded
-                          : (isLadder ? Icons.swap_vert_rounded : Icons.local_fire_department_rounded),
+                          : (isLadder
+                              ? Icons.swap_vert_rounded
+                              : (isBingo
+                                  ? Icons.grid_on_rounded
+                                  : (isArrowEscape
+                                      ? Icons.turn_right_rounded
+                                      : Icons.local_fire_department_rounded))),
                       size: 15,
                       color: isTilt
                           ? TiltBlockStyle.mutedForest
-                          : (isLadder ? const Color(0xFF6B4EE6) : Colors.deepOrange),
+                          : (isLadder
+                              ? const Color(0xFF6B4EE6)
+                              : ((isBingo || isArrowEscape)
+                                  ? GameColors.carbon
+                                  : Colors.deepOrange)),
                     ),
                   ],
                 ),
@@ -116,7 +146,13 @@ class GameCard extends StatelessWidget {
                   child: Center(
                     child: isTilt
                         ? _buildTiltMiniGraphic()
-                        : (isLadder ? _buildLadderMiniGraphic() : _buildWordleMiniGraphic()),
+                        : (isLadder
+                            ? _buildLadderMiniGraphic()
+                            : (isBingo
+                                ? _buildBingoMiniGraphic()
+                                : (isArrowEscape
+                                    ? _buildArrowEscapeMiniGraphic()
+                                    : _buildWordleMiniGraphic()))),
                   ),
                 ),
 
@@ -178,6 +214,23 @@ class GameCard extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  // BINGO Mini 5-Letter Graphic
+  Widget _buildBingoMiniGraphic() {
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _buildMiniTile('B', GameColors.signalLime, GameColors.carbon),
+          _buildMiniTile('I', GameColors.signalLime, GameColors.carbon),
+          _buildMiniTile('N', GameColors.carbon, Colors.white),
+          _buildMiniTile('G', GameColors.mist, GameColors.carbon),
+          _buildMiniTile('O', GameColors.surfaceWhite, GameColors.carbon),
+        ],
       ),
     );
   }
@@ -310,4 +363,61 @@ class GameCard extends StatelessWidget {
       ),
     );
   }
+
+  // Arrow Escape Mini Bent & Straight Arrows Graphic
+  Widget _buildArrowEscapeMiniGraphic() {
+    return Container(
+      width: 96,
+      height: 44,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: GameColors.paper,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: GameColors.borderMuted, width: 1),
+      ),
+      child: CustomPaint(
+        painter: _ArrowEscapeMiniPainter(),
+      ),
+    );
+  }
+}
+
+class _ArrowEscapeMiniPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = GameColors.carbon
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.4
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    // Top-left straight right arrow
+    final p1 = Path()
+      ..moveTo(4, size.height * 0.25)
+      ..lineTo(size.width * 0.48, size.height * 0.25)
+      ..moveTo(size.width * 0.40, size.height * 0.12)
+      ..lineTo(size.width * 0.48, size.height * 0.25)
+      ..lineTo(size.width * 0.40, size.height * 0.38);
+    canvas.drawPath(p1, paint);
+
+    // Bottom bent arrow curving up
+    final p2 = Path()
+      ..moveTo(4, size.height * 0.78)
+      ..lineTo(size.width * 0.62, size.height * 0.78)
+      ..quadraticBezierTo(
+        size.width * 0.74,
+        size.height * 0.78,
+        size.width * 0.74,
+        size.height * 0.56,
+      )
+      ..lineTo(size.width * 0.74, size.height * 0.22)
+      ..moveTo(size.width * 0.64, size.height * 0.36)
+      ..lineTo(size.width * 0.74, size.height * 0.22)
+      ..lineTo(size.width * 0.84, size.height * 0.36);
+    canvas.drawPath(p2, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

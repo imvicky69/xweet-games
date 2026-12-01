@@ -2,9 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:xweet_games/core/constants/app_constants.dart';
 import 'package:xweet_games/core/constants/game_colors.dart';
+import 'package:xweet_games/core/models/app_remote_config.dart';
+import 'package:xweet_games/core/services/app_config_service.dart';
 import 'package:xweet_games/core/services/audio_service.dart';
 import 'package:xweet_games/core/services/storage_service.dart';
+import 'package:xweet_games/core/widgets/app_update_dialog.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -19,10 +23,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
   PackageInfo _packageInfo = PackageInfo(
     appName: 'Xweet Games',
     packageName: 'in.xweet.games',
-    version: '1.0.0',
-    buildNumber: '1',
+    version: AppConstants.appVersion,
+    buildNumber: '2',
     buildSignature: '',
   );
+  AppRemoteConfig? _remoteConfig;
+  AppUpdateStatus _updateStatus = AppUpdateStatus.none;
 
   @override
   void initState() {
@@ -43,6 +49,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } catch (_) {
       // Graceful fallback to default version
     }
+
+    final cached = AppConfigService.instance.getCachedConfig();
+    final currentBuild = await AppConfigService.instance.getCurrentBuildNumber();
+    if (mounted && cached != null) {
+      setState(() {
+        _remoteConfig = cached;
+        _updateStatus = AppConfigService.instance.evaluateStatus(
+          cached,
+          currentBuild,
+        );
+      });
+    }
+
+    final checkResult = await AppConfigService.instance.checkDailyConfig();
+    if (mounted && checkResult.config != null) {
+      setState(() {
+        _remoteConfig = checkResult.config;
+        _updateStatus = checkResult.status;
+      });
+    }
+  }
+
+  void _openUpdateDetails() {
+    if (_remoteConfig == null) return;
+    AudioService.instance.triggerSelectionHaptic();
+    AppUpdateDialog.show(
+      context: context,
+      config: _remoteConfig!,
+      isForce: _updateStatus == AppUpdateStatus.force,
+    );
   }
 
   Future<void> _launchXweetWebsite() async {
@@ -154,51 +190,102 @@ class _SettingsScreenState extends State<SettingsScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
         children: [
           // Branding Card
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-            decoration: BoxDecoration(
-              color: GameColors.surfaceWhite,
+          Material(
+            color: GameColors.surfaceWhite,
+            borderRadius: BorderRadius.circular(24),
+            child: InkWell(
               borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: GameColors.borderMuted),
-            ),
-            child: Row(
-              children: [
-                Hero(
-                  tag: 'xweet_brand_logo',
-                  child: Image.asset(
-                    'assets/images/xweet_logo.png',
-                    height: 48,
-                    fit: BoxFit.contain,
+              onTap: _updateStatus != AppUpdateStatus.none
+                  ? _openUpdateDetails
+                  : null,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(
+                    color: _updateStatus != AppUpdateStatus.none
+                        ? GameColors.carbon
+                        : GameColors.borderMuted,
                   ),
                 ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'XWEET GAMES',
-                        style: GoogleFonts.outfit(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w900,
-                          color: GameColors.carbon,
-                          letterSpacing: 0.5,
-                        ),
+                child: Row(
+                  children: [
+                    Hero(
+                      tag: 'xweet_brand_logo',
+                      child: Image.asset(
+                        'assets/images/xweet_logo.png',
+                        height: 48,
+                        fit: BoxFit.contain,
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        versionDisplay,
-                        style: GoogleFonts.outfit(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: GameColors.terrain,
-                          letterSpacing: 0.3,
-                        ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'XWEET GAMES',
+                            style: GoogleFonts.outfit(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w900,
+                              color: GameColors.carbon,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Row(
+                            children: [
+                              Text(
+                                versionDisplay,
+                                style: GoogleFonts.outfit(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: GameColors.terrain,
+                                  letterSpacing: 0.3,
+                                ),
+                              ),
+                              if (_updateStatus != AppUpdateStatus.none &&
+                                  _remoteConfig != null) ...[
+                                const SizedBox(width: 8),
+                                Container(
+                                  key: const ValueKey('settings_update_badge'),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 7,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: GameColors.signalLime,
+                                    borderRadius: BorderRadius.circular(50),
+                                    border: Border.all(
+                                      color: GameColors.carbon,
+                                      width: 0.9,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    'UPDATE v${_remoteConfig!.update.latestVersion}',
+                                    style: GoogleFonts.outfit(
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: GameColors.carbon,
+                                      letterSpacing: 0.3,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                    if (_updateStatus != AppUpdateStatus.none)
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        size: 20,
+                        color: GameColors.carbon,
+                      ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
 
@@ -366,13 +453,43 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
           // Dynamic Version & Build Info
           Center(
-            child: Text(
-              versionDisplay,
-              style: GoogleFonts.outfit(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: GameColors.terrain.withValues(alpha: 0.6),
-                letterSpacing: 0.4,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(50),
+              onTap: _updateStatus != AppUpdateStatus.none
+                  ? _openUpdateDetails
+                  : null,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      versionDisplay,
+                      style: GoogleFonts.outfit(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: GameColors.terrain.withValues(alpha: 0.6),
+                        letterSpacing: 0.4,
+                      ),
+                    ),
+                    if (_updateStatus != AppUpdateStatus.none) ...[
+                      const SizedBox(width: 6),
+                      Container(
+                        key: const ValueKey('settings_footer_update_badge'),
+                        width: 7,
+                        height: 7,
+                        decoration: BoxDecoration(
+                          color: GameColors.signalLime,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: GameColors.carbon,
+                            width: 0.9,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
             ),
           ),
